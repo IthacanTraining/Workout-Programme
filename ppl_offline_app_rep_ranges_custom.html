@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>PPL Hypertrophy – Offline (Rep Ranges)</title>
+  <style>
+    :root{
+      --bg:#0f1115; --card:#161922; --soft:#1e2230; --txt:#e8ebf0; --muted:#9aa3b2;
+      --accent:#7dd3fc; --good:#34d399; --bad:#ef4444;
+    }
+    @media (prefers-color-scheme: light){
+      :root{ --bg:#f7f8fb; --card:#ffffff; --soft:#eef1f6; --txt:#101216; --muted:#5a667a; --accent:#0ea5e9; --good:#059669; --bad:#b91c1c; }
+    }
+    *{ box-sizing:border-box; -webkit-tap-highlight-color:rgba(0,0,0,0); }
+    html,body{ height:100%; background:var(--bg); color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif; }
+    h1,h2{ margin:0 0 .5rem 0; }
+    h1{ font-size:1.75rem; } h2{ font-size:1.2rem; color:var(--muted); }
+    .wrap{ max-width:1000px; margin:0 auto; padding:16px; }
+    header{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+    .brand{ display:flex; align-items:center; gap:12px; }
+    .logo{ width:46px; height:46px; border-radius:12px; background:linear-gradient(135deg,var(--accent),#6366f1); display:grid; place-items:center; font-weight:900; color:#0b0d12; }
+    button{ appearance:none; border:0; border-radius:12px; padding:14px 16px; background:var(--accent); color:#061019; font-weight:800; cursor:pointer; touch-action:manipulation; }
+    button.secondary{ background:var(--soft); color:var(--txt); }
+    button.ghost{ background:transparent; color:var(--txt); border:1px solid var(--soft); }
+    .tabs{ display:flex; gap:10px; margin:14px 0 10px; flex-wrap:wrap; }
+    .tab{ background:var(--soft); color:var(--txt); padding:12px 16px; border-radius:999px; font-weight:800; border:2px solid transparent; }
+    .tab.active{ background:var(--accent); color:#061019; }
+    .grid{ display:grid; grid-template-columns:1fr; gap:12px; }
+    @media (min-width:880px){ .grid{ grid-template-columns:1.1fr .9fr; } }
+    .card{ background:var(--card); border:1px solid var(--soft); border-radius:16px; padding:14px; }
+    .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .pill{ border:1px solid var(--soft); padding:8px 12px; border-radius:999px; color:var(--muted); }
+    .list{ display:grid; gap:10px; }
+    .exercise{ background:var(--soft); border-radius:14px; padding:12px; border:1px solid transparent; }
+    .ex-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .ex-title{ background:transparent; border:2px solid var(--soft); color:var(--txt); padding:10px 12px; border-radius:10px; font-weight:800; min-width:58%; text-align:left; }
+    .tag{ font-size:.9rem; padding:6px 10px; border-radius:999px; border:1px solid var(--soft); color:var(--muted); }
+    .setrow{ display:grid; grid-template-columns: 1fr auto; gap:8px; align-items:center; margin-top:8px; }
+    .kpi{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+    .box{ background:var(--soft); border-radius:14px; padding:12px; }
+    .progbar{ height:12px; background:var(--soft); border-radius:999px; overflow:hidden; }
+    .progbar>span{ display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--accent),#22c55e); transition:width .25s ease; }
+    .divider{ height:1px; background:var(--soft); margin:12px 0; }
+    .note{ color:var(--muted); }
+    .toast{ position:fixed; left:50%; transform:translateX(-50%); bottom:18px; background:var(--card); border:1px solid var(--soft); padding:12px 16px; border-radius:999px; display:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">PPL</div>
+        <div>
+          <h1>PPL Hypertrophy – Offline</h1>
+          <h2 class="note">Beginner · Intermediate · Advanced (Push / Pull / Legs)</h2>
+        </div>
+      </div>
+      <div class="row">
+        <button class="ghost" id="resetBtn" aria-label="Clear saved data">Reset</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Training Level">
+      <button class="tab active" data-level="beginner" role="tab" aria-selected="true">Beginner</button>
+      <button class="tab" data-level="intermediate" role="tab" aria-selected="false">Intermediate</button>
+      <button class="tab" data-level="advanced" role="tab" aria-selected="false">Advanced</button>
+    </nav>
+
+    <section class="grid">
+      <div class="card" id="workoutPane" aria-live="polite">
+        <div class="row" style="justify-content:space-between; align-items:baseline;">
+          <h2 id="dayTitle">Week 1 · Day 1 – Push</h2>
+          <div class="row">
+            <span class="pill" id="muscleBadge">Chest/Delts/Tris</span>
+            <span class="pill">Progression: hit top of range → add load next time</span>
+          </div>
+        </div>
+
+        <div class="list" id="exerciseList"></div>
+
+        <details style="margin-top:8px;">
+          <summary><span class="pill">+ Notes</span></summary>
+          <textarea id="sessionNotes" placeholder="Add session notes (pump, energy, niggles)…" style="width:100%; background:var(--card); color:var(--txt); border:1px solid var(--soft); border-radius:12px; padding:12px; min-height:84px;"></textarea>
+          <button id="saveNotes" style="margin-top:8px;">Save Notes</button>
+        </details>
+      </div>
+
+      <aside class="card">
+        <h2>Progress & Tools</h2>
+        <div class="kpi">
+          <div class="box">
+            <div class="note">Completion</div>
+            <div class="progbar" aria-label="Completion bar"><span id="progFill"></span></div>
+            <div class="note" id="progText">0 / 6 this week</div>
+          </div>
+          <div class="box">
+            <div class="note">Points</div>
+            <div style="font-size:1.6rem; font-weight:900;" id="points">0</div>
+            <div class="note">+25 per workout</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row" style="justify-content:space-between;">
+          <div class="note">Streak</div>
+          <div id="streak">0 days</div>
+        </div>
+        <div class="row" style="justify-content:space-between;">
+          <div class="note">Last workout</div>
+          <div id="lastWorkout">—</div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row" style="gap:8px;">
+          <button class="secondary" id="prevDay" aria-label="Previous day">◀ Prev</button>
+          <button class="secondary" id="nextDay" aria-label="Next day">Next ▶</button>
+          <button id="completeWorkout" aria-label="Complete workout">✔ Complete Workout</button>
+        </div>
+        <p class="note">Tip: tap an exercise name to swap it. Tap “✓ Set Done” to track completion.</p>
+      </aside>
+    </section>
+
+    <section class="card" style="margin-top:12px;">
+      <h2>Program Notes</h2>
+      <p class="note">
+        Ranges are tailored: compounds 6–8 reps, isolations 10–15 reps. Long/burn/myo sets use 15–25+; speed/technique and top singles reflect lower reps.
+      </p>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">Saved</div>
+
+    <!-- Swap Modal -->
+    <div id="modalBg" style="position:fixed; inset:0; background:rgba(0,0,0,.5); display:none;"></div>
+    <div id="swapModal" role="dialog" aria-modal="true" aria-labelledby="swapTitle"
+         style="position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top-left-radius:16px; border-top-right-radius:16px; padding:16px; display:none;">
+      <div class="row" style="justify-content:space-between;">
+        <h2 id="swapTitle">Swap Exercise</h2>
+        <button class="ghost" id="closeModal" aria-label="Close swap">✕</button>
+      </div>
+      <div style="margin-top:10px;">
+        <label for="swapSelect" class="note">Choose alternative</label>
+        <select id="swapSelect" style="width:100%; background:var(--card); color:var(--txt); border:1px solid var(--soft); border-radius:12px; padding:12px;"></select>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button id="confirmSwap">Swap</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ---------- Data ---------- */
+    function AMRAP(target){ return {amrap:true, target} }
+    function ex(name, sets, repsArray, type, swaps){ return { name, sets, reps: repsArray, type, swaps }; }
+
+    const PROGRAM = {
+      beginner: { name:"Beginner", week:[
+        { day:"Push", muscles:"Chest/Delts/Tris", exercises:[
+          ex("Seated Machine Chest Press", 3, [12,10,8], "Machine", ["Seated Machine Chest Press","Dumbbell Bench Press","Smith Bench Press"]),
+          ex("Incline Machine Press", 3, [12,10,8], "Machine", ["Incline Machine Press","Incline DB Press","Incline Smith Press"]),
+          ex("Pec Deck / Machine Chest Fly", 3, [15,12,12], "Machine", ["Pec Deck / Machine Chest Fly","Cable Fly (High-Low)","Cable Fly (Low-High)"]),
+          ex("Machine Lateral Raise", 3, [15,12,12], "Machine", ["Machine Lateral Raise","Cable Lateral Raise","DB Lateral Raise"]),
+          ex("Cable Triceps Pressdown", 3, [15,12,10], "Cable", ["Cable Triceps Pressdown","EZ-Bar Pushdown","Rope Overhead Extension"]),
+        ]},
+        { day:"Pull", muscles:"Back/Bis", exercises:[
+          ex("Assisted Pull-Up", 3, [10,8,6], "Machine", ["Assisted Pull-Up","Lat Pulldown (Wide)","Neutral-Grip Pulldown"]),
+          ex("Seated Cable Row", 3, [12,10,8], "Cable", ["Seated Cable Row","Chest-Supported Row (Machine)","Single-Arm Cable Row"]),
+          ex("Face Pull", 3, [15,12,12], "Cable", ["Face Pull","Reverse Pec Deck","Cable Rear Delt Fly"]),
+          ex("Cable Straight-Arm Pulldown", 3, [15,12,12], "Cable", ["Straight-Arm Pulldown","High Row (Machine)","Pullover (Machine)"]),
+          ex("EZ-Bar Cable Curl", 3, [15,12,10], "Cable", ["Cable Curl (EZ)","DB Curl (Seated)","Machine Preacher Curl"]),
+        ]},
+        { day:"Legs", muscles:"Quads/Hams/Glutes", exercises:[
+          ex("Leg Press", 3, [15,12,10], "Machine", ["Leg Press","Hack Squat (Machine)","Smith Squat"]),
+          ex("Leg Extension", 3, [15,12,12], "Machine", ["Leg Extension","Single-Leg Extension","Sissy Squat (Assisted)"]),
+          ex("Seated Leg Curl", 3, [15,12,12], "Machine", ["Seated Leg Curl","Lying Leg Curl","Cable Ham Curl (Ankle)"]),
+          ex("Hip Thrust (Smith)", 3, [12,12,10], "Smith", ["Hip Thrust (Smith)","Barbell Hip Thrust","Glute Bridge (Machine/Smith)"]),
+          ex("Standing Calf Raise", 3, [15,15,12], "Machine", ["Standing Calf Raise","Seated Calf Raise","Leg Press Calf"]),
+        ]},
+        { day:"Push", muscles:"Chest/Delts/Tris", exercises:[
+          ex("Smith Bench Press", 3, [12,10,8], "Smith", ["Smith Bench Press","Dumbbell Bench Press","Machine Chest Press"]),
+          ex("Incline DB Press", 3, [12,10,8], "DB", ["Incline DB Press","Incline Machine Press","Incline Smith Press"]),
+          ex("Cable Fly (Mid)", 3, [15,12,12], "Cable", ["Cable Fly (Mid)","Pec Deck","Machine Chest Fly"]),
+          ex("DB Lateral Raise", 3, [15,12,12], "DB", ["DB Lateral Raise","Cable Lateral Raise","Machine Lateral Raise"]),
+          ex("Rope Overhead Extension", 3, [15,12,10], "Cable", ["Rope Overhead Extension","Cable Triceps Pressdown","Single-Arm Pushdown"]),
+        ]},
+        { day:"Pull", muscles:"Back/Bis", exercises:[
+          ex("Lat Pulldown (Wide)", 3, [12,10,8], "Cable", ["Lat Pulldown (Wide)","Neutral-Grip Pulldown","Close-Grip Pulldown"]),
+          ex("Chest-Supported Row (Machine)", 3, [12,10,8], "Machine", ["Chest-Supported Row (Machine)","Seated Cable Row","Single-Arm Machine Row"]),
+          ex("Reverse Pec Deck", 3, [15,12,12], "Machine", ["Reverse Pec Deck","Face Pull","Cable Rear Delt Fly"]),
+          ex("Cable Straight-Arm Pulldown", 3, [15,12,12], "Cable", ["Straight-Arm Pulldown","High Row (Machine)","Pullover (Machine)"]),
+          ex("Machine Preacher Curl", 3, [15,12,10], "Machine", ["Machine Preacher Curl","Cable Curl (EZ)","DB Incline Curl"]),
+        ]},
+        { day:"Legs", muscles:"Quads/Hams/Glutes", exercises:[
+          ex("Hack Squat (Machine)", 3, [12,10,8], "Machine", ["Hack Squat (Machine)","Leg Press","Smith Squat"]),
+          ex("Leg Extension", 3, [15,12,12], "Machine", ["Leg Extension","Single-Leg Extension","Terminal Knee Extension"]),
+          ex("Seated Leg Curl", 3, [15,12,12], "Machine", ["Seated Leg Curl","Lying Leg Curl","Cable Ham Curl (Ankle)"]),
+          ex("Barbell Hip Thrust", 3, [12,12,10], "BB", ["Barbell Hip Thrust","Smith Hip Thrust","Glute Bridge (Machine)"]),
+          ex("Seated Calf Raise", 3, [15,15,12], "Machine", ["Seated Calf Raise","Standing Calf Raise","Leg Press Calf"]),
+        ]},
+      ]},
+      intermediate: { name:"Intermediate", week:[
+        { day:"Push", muscles:"Chest/Delts/Tris", exercises:[
+          ex("Barbell Bench Press", 4, [10,8,8,6], "BB", ["Barbell Bench Press","DB Bench Press","Smith Bench Press"]),
+          ex("Incline DB Press", 3, [12,10,8], "DB", ["Incline DB Press","Incline Machine Press","Incline Smith Press"]),
+          ex("Cable Fly (High-Low)", 3, [15,12,12], "Cable", ["Cable Fly (High-Low)","Pec Deck","Machine Chest Fly"]),
+          ex("DB Lateral Raise", 4, [15,12,12,10], "DB", ["DB Lateral Raise","Cable Lateral Raise","Machine Lateral Raise"]),
+          ex("Cable Triceps Pressdown", 3, [15,12,10], "Cable", ["Cable Triceps Pressdown","EZ Pushdown","Overhead Rope Extension"]),
+        ]},
+        { day:"Pull", muscles:"Back/Bis", exercises:[
+          ex("Pull-Up / Weighted", 4, [8,6,6,AMRAP(0)], "BW/BB", ["Pull-Up","Weighted Pull-Up","Lat Pulldown (Wide)"]),
+          ex("Chest-Supported DB Row", 4, [12,10,8,8], "DB", ["Chest-Supported DB Row","Seated Cable Row","Machine Row"]),
+          ex("Single-Arm Cable Row", 3, [12,10,10], "Cable", ["Single-Arm Cable Row","High Row (Cable)","Landmine Row"]),
+          ex("Face Pull", 3, [15,12,12], "Cable", ["Face Pull","Reverse Pec Deck","Rear Delt Cable Fly"]),
+          ex("EZ-Bar Curl", 3, [12,10,8], "BB", ["EZ-Bar Curl","Cable Curl (EZ)","DB Incline Curl"]),
+        ]},
+        { day:"Legs", muscles:"Quads/Hams/Glutes", exercises:[
+          ex("Back Squat (High Bar)", 4, [8,6,6,6], "BB", ["Back Squat (High Bar)","Front Squat","Hack Squat (Machine)"]),
+          ex("Romanian Deadlift", 3, [10,8,8], "BB/DB", ["Romanian Deadlift","DB RDL","Hamstring Curl (Machine)"]),
+          ex("Leg Press", 3, [15,12,10], "Machine", ["Leg Press","Hack Squat (Machine)","Smith Squat"]),
+          ex("Walking Lunge", 3, [12,12,12], "DB", ["Walking Lunge","Split Squat","Leg Extension"]),
+          ex("Standing Calf Raise", 3, [15,15,12], "Machine", ["Standing Calf Raise","Seated Calf Raise","Leg Press Calf"]),
+        ]},
+        { day:"Push", muscles:"Chest/Delts/Tris", exercises:[
+          ex("Incline Barbell Press", 4, [8,8,6,6], "BB", ["Incline Barbell Press","Incline DB Press","Smith Incline"]),
+          ex("Weighted Dips (Chest)", 3, [10,8,8], "BW", ["Weighted Dips (Chest)","Machine Chest Press","DB Neutral Press"]),
+          ex("Cable Fly (Low-High)", 3, [15,12,12], "Cable", ["Cable Fly (Low-High)","Pec Deck","Machine Chest Fly"]),
+          ex("Cable Lateral Raise", 4, [15,12,12,10], "Cable", ["Cable Lateral Raise","DB Lateral Raise","Machine Lateral Raise"]),
+          ex("Rope Overhead Extension", 3, [12,10,10], "Cable", ["Rope Overhead Extension","Cable Pushdown","Skullcrusher (EZ)"]),
+        ]},
+        { day:"Pull", muscles:"Back/Bis", exercises:[
+          ex("Deadlift (Technique Focus)", 3, [5,5,5], "BB", ["Deadlift (Technique)","Trap Bar Deadlift","Rack Pull (above knee)"]),
+          ex("Seated Cable Row", 4, [12,10,10,8], "Cable", ["Seated Cable Row","Chest-Supported Row (Machine)","Landmine Row"]),
+          ex("Lat Pulldown (Neutral)", 3, [12,10,8], "Cable", ["Lat Pulldown (Neutral)","Wide Pulldown","Close Pulldown"]),
+          ex("Rear Delt Cable Fly", 3, [15,12,12], "Cable", ["Rear Delt Cable Fly","Face Pull","Reverse Pec Deck"]),
+          ex("DB Hammer Curl", 3, [12,10,10], "DB", ["DB Hammer Curl","Cable Rope Curl","Machine Preacher Curl"]),
+        ]},
+        { day:"Legs", muscles:"Quads/Hams/Glutes", exercises:[
+          ex("Front Squat", 4, [6,6,5,5], "BB", ["Front Squat","Back Squat (High Bar)","Hack Squat (Machine)"]),
+          ex("Hamstring Curl (Seated)", 3, [12,10,10], "Machine", ["Hamstring Curl (Seated)","Hamstring Curl (Lying)","DB RDL"]),
+          ex("Leg Extension", 3, [15,12,12], "Machine", ["Leg Extension","Single-Leg Extension","Sissy Squat (Assisted)"]),
+          ex("Hip Thrust (Barbell)", 3, [12,10,8], "BB", ["Hip Thrust (Barbell)","Smith Hip Thrust","Glute Bridge (Machine)"]),
+          ex("Seated Calf Raise", 3, [15,15,12], "Machine", ["Seated Calf Raise","Standing Calf Raise","Leg Press Calf"]),
+        ]},
+      ]},
+      advanced: { name:"Advanced", week:[
+        { day:"Push", muscles:"Chest/Delts/Tris", exercises:[
+          ex("Barbell Bench Press (Top + Back-offs)", 5, [5,8,8,8,AMRAP(8)], "BB", ["Barbell Bench Press (Top + Back-offs)","DB Bench (Heavy)","Smith Bench (Paused)"]),
+          ex("Incline DB Press (Double Progression)", 4, [10,10,8,8], "DB", ["Incline DB Press","Incline BB Press","Machine Incline"]),
+          ex("Cable Fly (Mid)", 4, [15,12,12,12], "Cable", ["Cable Fly (Mid)","Pec Deck (Stretch Pause)","Machine Fly"]),
+          ex("Lateral Raise (Myo-Reps)", 4, [20,5,5,5], "DB/Cable", ["Lateral Raise (Myo-Reps)","Cable Lateral Raise","Machine Lateral Raise"]),
+          ex("Skullcrusher (EZ)", 3, [12,10,8], "BB", ["Skullcrusher (EZ)","Rope OH Extension","Cable Pushdown"]),
+        ]},
+        { day:"Pull", muscles:"Back/Bis", exercises:[
+          ex("Weighted Pull-Up", 5, [6,6,5,5,AMRAP(0)], "BW", ["Weighted Pull-Up","Lat Pulldown (Heavy)","Neutral Pulldown"]),
+          ex("Chest-Supported Row (BB/DB)", 4, [10,8,8,8], "BB/DB", ["Chest-Supported Row","Seated Cable Row (Heavy)","Machine Row (ISO)"]),
+          ex("Pullover (Cable/DB)", 3, [12,10,10], "Cable/DB", ["Pullover (Cable)","Pullover (Machine)","DB Pullover"]),
+          ex("Rear Delt Raise (Long Set)", 3, [20,20,20], "DB", ["Rear Delt Raise","Face Pull","Reverse Pec Deck"]),
+          ex("Incline DB Curl (Tempo)", 3, [12,10,8], "DB", ["Incline DB Curl","Cable Curl (EZ)","Machine Preacher"]),
+        ]},
+        { day:"Legs", muscles:"Quads/Hams/Glutes", exercises:[
+          ex("Back Squat (Top Single RPE8 + Back-offs)", 5, [1,6,6,6,6], "BB", ["Back Squat (Top+BO)","Front Squat","Hack Squat (Machine)"]),
+          ex("Romanian Deadlift (Straps OK)", 4, [8,8,8,8], "BB/DB", ["Romanian Deadlift","DB RDL","Ham Curl (Seated)"]),
+          ex("Leg Press (High Volume)", 4, [15,15,12,12], "Machine", ["Leg Press (HV)","Hack Squat (HV)","Smith Squat (HV)"]),
+          ex("Split Squat (Load/Depth Focus)", 3, [10,10,10], "DB/BB", ["Split Squat","Walking Lunge","Leg Extension"]),
+          ex("Standing Calf (Slow Eccentric)", 4, [12,12,12,12], "Machine", ["Standing Calf","Seated Calf","Leg Press Calf"]),
+        ]},
+        { day:"Push", muscles:"Chest/Delts/Tris", exercises:[
+          ex("Overhead Press (BB)", 5, [5,5,5,5,5], "BB", ["Overhead Press (BB)","Seated DB Press (Heavy)","Machine Press (Heavy)"]),
+          ex("Incline Smith Press (Paused)", 4, [8,8,8,8], "Smith", ["Incline Smith (Paused)","Incline DB (Paused)","Incline BB (Paused)"]),
+          ex("Cable Fly (Stretch-Short Superset)", 4, [12,12,12,12], "Cable", ["Cable Fly (SS)","Pec Deck (SS)","Machine Fly (SS)"]),
+          ex("Lateral Raise (Top/Partial)", 4, [15,15,25,25], "DB/Cable", ["Lateral Raise (Top/Partial)","Cable Lateral","Machine Lateral"]),
+          ex("Dip (Triceps Bias)", 3, [10,8,8], "BW", ["Dip (Triceps)","Rope Pushdown (Heavy)","Close Grip Bench"]),
+        ]},
+        { day:"Pull", muscles:"Back/Bis", exercises:[
+          ex("Deadlift (Speed / Technique)", 5, [3,3,3,3,3], "BB", ["Deadlift (Speed)","Trap Bar Deadlift","Rack Pull (Mid-Shin)"]),
+          ex("Seated Cable Row (Heavy/Strict)", 4, [8,8,8,8], "Cable", ["Seated Cable Row","Chest-Supported Row","Machine Row (ISO)"]),
+          ex("Lat Pulldown (Neutral / Heavy)", 4, [10,8,8,8], "Cable", ["Lat Pulldown (Neutral)","Weighted Pull-Up","Close Pulldown"]),
+          ex("Face Pull (Pause)", 3, [15,12,12], "Cable", ["Face Pull (Pause)","Reverse Pec Deck","Rear Delt Cable Fly"]),
+          ex("BB Curl (Cheat Allowed Last Reps)", 3, [10,8,8], "BB", ["BB Curl","DB Curl (Heavy)","Cable Curl (EZ)"]),
+        ]},
+        { day:"Legs", muscles:"Quads/Hams/Glutes", exercises:[
+          ex("Hack Squat (Load Progression)", 5, [10,8,8,6,6], "Machine", ["Hack Squat","Back Squat","Front Squat"]),
+          ex("Hamstring Curl (Seated Heavy)", 4, [12,10,10,8], "Machine", ["Ham Curl (Seated)","Ham Curl (Lying)","Nordic Assisted"]),
+          ex("Hip Thrust (Barbell Heavy)", 4, [12,10,8,8], "BB", ["Hip Thrust (BB)","Smith Hip Thrust","Glute Bridge (Machine)"]),
+          ex("Leg Extension (Burn Set)", 3, [20,20,20], "Machine", ["Leg Extension","Sissy Squat (Assisted)","Split Squat"]),
+          ex("Seated Calf (Pause)", 4, [12,12,12,12], "Machine", ["Seated Calf","Standing Calf","Leg Press Calf"]),
+        ]},
+      ]}
+    };
+
+    /* ---------- State / Store ---------- */
+    const state = { level:"beginner", weekIndex:0, storeKey:"ppl_offline_v4" };
+    const $ = (q,ctx=document)=>ctx.querySelector(q);
+    const $$ = (q,ctx=document)=>Array.from(ctx.querySelectorAll(q));
+    let store = loadStore();
+
+    function loadStore(){
+      try{
+        const raw = localStorage.getItem(state.storeKey);
+        return raw ? JSON.parse(raw) : { points:0, streak:0, lastDate:null, notes:{}, logs:{} };
+      }catch(e){ return { points:0, streak:0, lastDate:null, notes:{}, logs:{} }; }
+    }
+    function saveStore(){ localStorage.setItem(state.storeKey, JSON.stringify(store)); }
+
+    function sessionKey(){
+      const plan = PROGRAM[state.level].week[state.weekIndex];
+      return `${state.level}|${plan.day}|${state.weekIndex}`;
+    }
+
+    /* ---------- Rep Range Logic ---------- */
+    const compoundRe = /(bench|press|squat|deadlift|row|pull-?up|pulldown|lunge|hip thrust|hack squat|leg press|split squat|dip|overhead press)/i;
+    const isolationRe = /(curl|lateral|fly|extension|face pull|rear delt|calf|pullover|pec deck|preacher|hamstring curl|leg extension)/i;
+    const longSetRe = /(long set|burn set|myo|tempo)/i;
+    const speedTechRe = /(speed|technique)/i;
+    const topSingleRe = /(top single)/i;
+
+    function repRangeFor(name, type, baseRep){
+      if(typeof baseRep === "object" && baseRep.amrap){
+        return baseRep.target ? `AMRAP @${baseRep.target}` : "AMRAP";
+      }
+      if(topSingleRe.test(name)) return "1 rep";
+      if(speedTechRe.test(name)) return "3–5 reps";
+      if(longSetRe.test(name)) return "15–25 reps";
+      if(/rear delt/i.test(name)) return "15–25 reps";
+      if(/calf/i.test(name)) return "12–20 reps";
+      if(compoundRe.test(name) || /(BB|DB|Smith|BW\/BB|BB\/DB)/.test(type)){
+        // compounds default
+        return "6–8 reps";
+      }
+      if(isolationRe.test(name) || /(Cable|Machine|DB)/.test(type)){
+        return "10–15 reps";
+      }
+      // fallback to 8–12
+      return "8–12 reps";
+    }
+
+    /* ---------- Render ---------- */
+    function setTabActive(level){
+      state.level = level;
+      $$(".tab").forEach(t=>{
+        const active = t.dataset.level===level;
+        t.classList.toggle("active", active);
+        t.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      state.weekIndex = 0;
+      renderDay();
+      updateProgress();
+    }
+
+    function renderDay(){
+      const plan = PROGRAM[state.level].week[state.weekIndex];
+      $("#dayTitle").textContent = `Week 1 · Day ${state.weekIndex+1} – ${plan.day}`;
+      $("#muscleBadge").textContent = plan.muscles;
+      const list = $("#exerciseList");
+      list.innerHTML = "";
+      plan.exercises.forEach((ex, idx)=> list.appendChild(renderExercise(ex, idx)) );
+      $("#sessionNotes").value = store.notes[sessionKey()] || "";
+    }
+
+    function renderExercise(exercise, idx){
+      const el = document.createElement("div");
+      el.className = "exercise";
+
+      const head = document.createElement("div");
+      head.className = "ex-head";
+
+      const title = document.createElement("button");
+      title.className = "ex-title";
+      title.type = "button";
+      title.textContent = exercise.name;
+      title.addEventListener("click", ()=> openSwap(idx, exercise));
+      head.appendChild(title);
+
+      const tags = document.createElement("div");
+      tags.className = "row";
+      const tagType = document.createElement("span"); tagType.className="tag"; tagType.textContent = exercise.type;
+      const tagSets = document.createElement("span"); tagSets.className="tag"; tagSets.textContent = `${exercise.sets} sets`;
+      tags.appendChild(tagType); tags.appendChild(tagSets);
+      head.appendChild(tags);
+      el.appendChild(head);
+
+      for(let s=0; s<exercise.sets; s++){
+        const row = document.createElement("div");
+        row.className = "setrow";
+
+        const baseTarget = exercise.reps?.[s] ?? exercise.reps?.[exercise.reps.length-1];
+        const label = repRangeFor(exercise.name, exercise.type, baseTarget);
+        const targetEl = document.createElement("div");
+        targetEl.className = "note";
+        targetEl.textContent = `Set ${s+1}: ${label}`;
+
+        const doneBtn = document.createElement("button");
+        doneBtn.className = "secondary";
+        doneBtn.type = "button";
+        doneBtn.textContent = "✓ Set Done";
+
+        // load state
+        const key = sessionKey();
+        const isDone = !!(store.logs[key]?.[idx]?.[s]);
+        if(isDone) markRowDone(row, doneBtn);
+
+        doneBtn.addEventListener("click", ()=>{
+          toggleSetDone(idx, s);
+          const nowDone = !!(store.logs[sessionKey()]?.[idx]?.[s]);
+          if(nowDone) markRowDone(row, doneBtn); else markRowUndone(row, doneBtn);
+        });
+
+        row.appendChild(targetEl);
+        row.appendChild(doneBtn);
+        el.appendChild(row);
+      }
+
+      return el;
+    }
+
+    function markRowDone(row, btn){
+      row.style.border = "1.5px solid rgba(52,211,153,.5)";
+      btn.textContent = "✔ Logged";
+      btn.style.background = "var(--good)";
+      btn.style.color = "#061019";
+    }
+    function markRowUndone(row, btn){
+      row.style.border = "1px solid transparent";
+      btn.textContent = "✓ Set Done";
+      btn.className = "secondary";
+      btn.style.background = "";
+      btn.style.color = "";
+    }
+
+    function toggleSetDone(exIdx, setIdx){
+      const key = sessionKey();
+      store.logs[key] = store.logs[key] || {};
+      store.logs[key][exIdx] = store.logs[key][exIdx] || {};
+      store.logs[key][exIdx][setIdx] = !store.logs[key][exIdx][setIdx];
+      saveStore();
+    }
+
+    /* ---------- Progress / Actions ---------- */
+    function completeWorkout(){
+      const key = sessionKey();
+      const plan = PROGRAM[state.level].week[state.weekIndex];
+      let totalSets = 0, logged=0;
+      plan.exercises.forEach((ex, i)=>{
+        totalSets += ex.sets;
+        const exLogs = store.logs[key]?.[i] || {};
+        Object.values(exLogs).forEach(v=>{ if(v) logged++; });
+      });
+      if(logged < Math.ceil(totalSets/2)){
+        ping("Log at least half the sets to complete", true);
+        return;
+      }
+      store.points = (store.points||0) + 25;
+      const today = new Date(); today.setHours(0,0,0,0);
+      const last = store.lastDate ? new Date(store.lastDate) : null;
+      if(last){
+        const diff = Math.round((today - last)/(1000*60*60*24));
+        if(diff === 1) store.streak = (store.streak||0)+1;
+        else if(diff > 1) store.streak = 1;
+      } else store.streak = 1;
+      store.lastDate = today.toISOString();
+      saveStore();
+      ping("Workout completed (+25 pts)");
+      updateProgress();
+    }
+
+    function updateProgress(){
+      const totalPerWeek = PROGRAM[state.level].week.length;
+      let completed = 0;
+      for(let i=0;i<totalPerWeek;i++){
+        const key = `${state.level}|${PROGRAM[state.level].week[i].day}|${i}`;
+        if(store.logs[key]){
+          const has = Object.keys(store.logs[key]).length>0;
+          if(has) completed++;
+        }
+      }
+      const pct = Math.min(100, Math.round((completed/totalPerWeek)*100));
+      $("#progFill").style.width = pct+"%";
+      $("#progText").textContent = `${completed} / ${totalPerWeek} this week`;
+      $("#points").textContent = store.points || 0;
+      $("#streak").textContent = `${store.streak||0} day${(store.streak||0)==1?"":"s"}`;
+      $("#lastWorkout").textContent = store.lastDate ? new Date(store.lastDate).toLocaleDateString() : "—";
+    }
+
+    function ping(msg, danger=false){
+      const t = $("#toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      t.style.color = danger ? "var(--bad)" : "var(--txt)";
+      setTimeout(()=> t.style.display="none", 1200);
+    }
+
+    /* ---------- Swap Modal ---------- */
+    let swapTarget = {exIdx:null, exercise:null};
+    function openSwap(exIdx, exercise){
+      swapTarget = {exIdx, exercise};
+      const sel = $("#swapSelect");
+      sel.innerHTML = "";
+      exercise.swaps.forEach(name=>{
+        const opt = document.createElement("option"); opt.value = name; opt.textContent = name; sel.appendChild(opt);
+      });
+      $("#modalBg").style.display = "block";
+      $("#swapModal").style.display = "block";
+    }
+    function closeSwap(){
+      $("#modalBg").style.display = "none";
+      $("#swapModal").style.display = "none";
+      swapTarget = {exIdx:null, exercise:null};
+    }
+    $("#closeModal").addEventListener("click", closeSwap);
+    $("#modalBg").addEventListener("click", closeSwap);
+    $("#confirmSwap").addEventListener("click", ()=>{
+      if(swapTarget.exIdx==null) return closeSwap();
+      const plan = PROGRAM[state.level].week[state.weekIndex];
+      plan.exercises[swapTarget.exIdx].name = $("#swapSelect").value;
+      closeSwap();
+      renderDay();
+      ping("Exercise swapped");
+    });
+
+    /* ---------- Events ---------- */
+    $$(".tab").forEach(t=> t.addEventListener("click", ()=> setTabActive(t.dataset.level)));
+    $("#prevDay").addEventListener("click", ()=>{ state.weekIndex = (state.weekIndex - 1 + PROGRAM[state.level].week.length) % PROGRAM[state.level].week.length; renderDay(); });
+    $("#nextDay").addEventListener("click", ()=>{ state.weekIndex = (state.weekIndex + 1) % PROGRAM[state.level].week.length; renderDay(); });
+    $("#completeWorkout").addEventListener("click", completeWorkout);
+    $("#saveNotes").addEventListener("click", ()=>{ store.notes[sessionKey()] = $("#sessionNotes").value; saveStore(); ping("Notes saved"); });
+    $("#resetBtn").addEventListener("click", ()=>{
+      if(confirm("Clear all saved data? This cannot be undone.")){
+        localStorage.removeItem(state.storeKey);
+        store = loadStore();
+        renderDay(); updateProgress(); ping("Data cleared");
+      }
+    });
+
+    // Init
+    setTabActive("beginner");
+    updateProgress();
+  </script>
+</body>
+</html>
